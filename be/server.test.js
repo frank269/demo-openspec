@@ -24,3 +24,69 @@ test("title rỗng bị từ chối 400", async () => {
     assert.equal(r.status, 400);
   });
 });
+
+test("todo không gửi dueDate có dueDate=null khi tạo và khi liệt kê", async () => {
+  await withServer(async (base) => {
+    const r = await fetch(base + "/todos", { method: "POST", body: JSON.stringify({ title: "việc 1" }) });
+    assert.equal(r.status, 201);
+    assert.equal((await r.json()).dueDate, null);
+    const list = await (await fetch(base + "/todos")).json();
+    assert.equal(list[0].dueDate, null);
+  });
+});
+
+test("tạo todo kèm dueDate hợp lệ trả 201 và giữ nguyên ngày", async () => {
+  await withServer(async (base) => {
+    const r = await fetch(base + "/todos", {
+      method: "POST",
+      body: JSON.stringify({ title: "việc 1", dueDate: "2026-03-01" }),
+    });
+    assert.equal(r.status, 201);
+    assert.equal((await r.json()).dueDate, "2026-03-01");
+    const list = await (await fetch(base + "/todos")).json();
+    assert.equal(list[0].dueDate, "2026-03-01");
+  });
+});
+
+test("dueDate sai định dạng bị từ chối 400 và không tạo todo", async () => {
+  await withServer(async (base) => {
+    for (const dueDate of ["01/03/2026", "2026-3-1", "2026-03-01T00:00:00Z", ""]) {
+      const r = await fetch(base + "/todos", {
+        method: "POST",
+        body: JSON.stringify({ title: "việc 1", dueDate }),
+      });
+      assert.equal(r.status, 400, `dueDate=${JSON.stringify(dueDate)} phải bị từ chối`);
+    }
+    const list = await (await fetch(base + "/todos")).json();
+    assert.equal(list.length, 0);
+  });
+});
+
+test("dueDate là ngày không tồn tại bị từ chối 400 và không tạo todo", async () => {
+  await withServer(async (base) => {
+    for (const dueDate of ["2026-02-30", "2026-13-01", "2026-00-10", "2026-04-31"]) {
+      const r = await fetch(base + "/todos", {
+        method: "POST",
+        body: JSON.stringify({ title: "việc 1", dueDate }),
+      });
+      assert.equal(r.status, 400, `dueDate=${dueDate} phải bị từ chối`);
+    }
+    const list = await (await fetch(base + "/todos")).json();
+    assert.equal(list.length, 0);
+  });
+});
+
+test("năm nhuận: 2028-02-29 hợp lệ, 2026-02-29 thì không", async () => {
+  await withServer(async (base) => {
+    const ok = await fetch(base + "/todos", {
+      method: "POST",
+      body: JSON.stringify({ title: "việc nhuận", dueDate: "2028-02-29" }),
+    });
+    assert.equal(ok.status, 201);
+    const bad = await fetch(base + "/todos", {
+      method: "POST",
+      body: JSON.stringify({ title: "việc sai", dueDate: "2026-02-29" }),
+    });
+    assert.equal(bad.status, 400);
+  });
+});
