@@ -1,11 +1,29 @@
 // BE todo: bộ nhớ trong, không phụ thuộc gói ngoài.
 const http = require("http");
 
+const DUE_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+// Ngày đúng dạng YYYY-MM-DD và tồn tại trên lịch. Kiểm khứ hồi qua Date.UTC
+// vì JS tự cuộn ngày quá biên (2026-02-30 -> 2026-03-02).
+function isValidDueDate(s) {
+  if (!DUE_DATE_RE.test(s)) return false;
+  const [y, m, d] = s.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
 function validateTodo(input) {
   const title = typeof input.title === "string" ? input.title.trim() : "";
   if (!title) return { error: "title bắt buộc" };
   if (title.length > 100) return { error: "title tối đa 100 ký tự" };
-  return { value: { title } };
+  let dueDate = null;
+  if (input.dueDate !== undefined && input.dueDate !== null) {
+    if (typeof input.dueDate !== "string" || !isValidDueDate(input.dueDate)) {
+      return { error: "dueDate phải là ngày hợp lệ dạng YYYY-MM-DD" };
+    }
+    dueDate = input.dueDate;
+  }
+  return { value: { title, dueDate } };
 }
 
 function createServer() {
@@ -35,5 +53,5 @@ function createServer() {
   });
 }
 
-module.exports = { createServer, validateTodo };
+module.exports = { createServer, validateTodo, isValidDueDate };
 if (require.main === module) createServer().listen(process.env.PORT || 3000);
