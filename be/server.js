@@ -49,6 +49,21 @@ function createServer() {
       });
       return;
     }
+    const m = req.method === "PATCH" && req.url.match(/^\/todos\/(\d+)$/);
+    if (m) {
+      let raw = "";
+      req.on("data", (c) => (raw += c));
+      req.on("end", () => {
+        let input;
+        try { input = JSON.parse(raw || "{}"); } catch { return send(400, { error: "JSON sai" }); }
+        if (typeof input.done !== "boolean") return send(400, { error: "done phải là boolean" });
+        const todo = todos.find((t) => t.id === Number(m[1]));
+        if (!todo) return send(404, { error: "không có todo" });
+        todo.done = input.done;
+        send(200, todo);
+      });
+      return;
+    }
     send(404, { error: "không có" });
   });
 }

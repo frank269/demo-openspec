@@ -18,7 +18,7 @@ test("renderTodo hiển thị dueDate cạnh tiêu đề", () => {
 test("renderTodo không hiển thị phần hạn khi dueDate là null", () => {
   const html = renderTodo({ id: 1, title: "việc 1", dueDate: null }, "2026-02-01");
   assert.ok(!html.includes("due"));
-  assert.equal(html, '<li data-id="1">việc 1</li>');
+  assert.equal(html, '<li data-id="1"><input type="checkbox" data-done> việc 1</li>');
 });
 
 test("renderTodo gắn class overdue khi hạn đã qua", () => {
@@ -37,4 +37,16 @@ test("renderTodo không gắn overdue khi hạn là hôm nay hoặc tương lai"
 test("todayLocal trả ngày địa phương dạng YYYY-MM-DD có đệm 0", () => {
   assert.equal(todayLocal(new Date(2026, 0, 5)), "2026-01-05");
   assert.match(todayLocal(), /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test("renderTodo todo đã hoàn thành có class done và checkbox checked", () => {
+  const html = renderTodo({ id: 1, title: "việc 1", done: true }, "2026-02-01");
+  assert.ok(html.startsWith('<li data-id="1" class="done">'));
+  assert.ok(html.includes("<input type=\"checkbox\" data-done checked>"));
+});
+
+test("renderTodo todo chưa hoàn thành không có class done và checkbox không chọn sẵn", () => {
+  const html = renderTodo({ id: 2, title: "việc 2", done: false }, "2026-02-01");
+  assert.ok(!html.includes('class="done"'));
+  assert.ok(html.includes('<input type="checkbox" data-done>') && !html.includes(" checked"));
 });
