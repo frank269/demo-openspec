@@ -64,6 +64,15 @@ function createServer() {
       });
       return;
     }
+    if (req.method === "DELETE" && req.url.match(/^\/todos\/(\d+)$/)) {
+      const id = Number(req.url.match(/^\/todos\/(\d+)$/)[1]);
+      const i = todos.findIndex((t) => t.id === id);
+      if (i === -1) return send(404, { error: "không có todo" });
+      todos.splice(i, 1);
+      res.writeHead(204);
+      res.end();
+      return;
+    }
     send(404, { error: "không có" });
   });
 }
