@@ -11,12 +11,14 @@ function todayLocal(d = new Date()) {
 
 function renderTodo(todo, today = todayLocal()) {
   const safe = escapeHtml(todo.title);
+  const box = `<input type="checkbox" data-done${todo.done ? " checked" : ""}>`;
+  const li = todo.done ? ` class="done"` : "";
   let due = "";
   if (todo.dueDate) {
     const cls = todo.dueDate < today ? "due overdue" : "due";
     due = ` <span class="${cls}">${escapeHtml(todo.dueDate)}</span>`;
   }
-  return `<li data-id="${todo.id}">${safe}${due}</li>`;
+  return `<li data-id="${todo.id}"${li}>${box} ${safe}${due}</li>`;
 }
 
 if (typeof module !== "undefined") module.exports = { renderTodo, todayLocal };
@@ -36,6 +38,15 @@ if (typeof document !== "undefined") {
     const body = dueDate ? { title, dueDate } : { title };
     const r = await fetch("/todos", { method: "POST", body: JSON.stringify(body) });
     if (r.ok) { form.reset(); load(); } else { alert((await r.json()).error); }
+  });
+  list.addEventListener("change", async (e) => {
+    if (!e.target.matches("input[data-done]")) return;
+    const id = e.target.closest("li").dataset.id;
+    const r = await fetch(`/todos/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ done: e.target.checked }),
+    });
+    if (r.ok) load(); else { alert((await r.json()).error); e.target.checked = !e.target.checked; }
   });
   load();
 }

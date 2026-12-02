@@ -90,3 +90,57 @@ test("năm nhuận: 2028-02-29 hợp lệ, 2026-02-29 thì không", async () => 
     assert.equal(bad.status, 400);
   });
 });
+
+test("PATCH done=true trả 200, todo có done=true và GET /todos phản ánh trạng thái mới", async () => {
+  await withServer(async (base) => {
+    const created = await (await fetch(base + "/todos", {
+      method: "POST",
+      body: JSON.stringify({ title: "việc 1" }),
+    })).json();
+    assert.equal(created.done, false);
+    const r = await fetch(`${base}/todos/${created.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ done: true }),
+    });
+    assert.equal(r.status, 200);
+    assert.equal((await r.json()).done, true);
+    const list = await (await fetch(base + "/todos")).json();
+    assert.equal(list[0].done, true);
+  });
+});
+
+test("PATCH done=false trả todo về done=false", async () => {
+  await withServer(async (base) => {
+    const created = await (await fetch(base + "/todos", {
+      method: "POST",
+      body: JSON.stringify({ title: "việc 1" }),
+    })).json();
+    await fetch(`${base}/todos/${created.id}`, { method: "PATCH", body: JSON.stringify({ done: true }) });
+    const r = await fetch(`${base}/todos/${created.id}`, { method: "PATCH", body: JSON.stringify({ done: false }) });
+    assert.equal(r.status, 200);
+    assert.equal((await r.json()).done, false);
+  });
+});
+
+test("PATCH id không tồn tại trả 404", async () => {
+  await withServer(async (base) => {
+    const r = await fetch(base + "/todos/999", { method: "PATCH", body: JSON.stringify({ done: true }) });
+    assert.equal(r.status, 404);
+  });
+});
+
+test("PATCH done không phải boolean hoặc thiếu trả 400 và todo giữ nguyên trạng thái", async () => {
+  await withServer(async (base) => {
+    const created = await (await fetch(base + "/todos", {
+      method: "POST",
+      body: JSON.stringify({ title: "việc 1" }),
+    })).json();
+    for (const body of [{ done: "yes" }, { done: 1 }, {}, "không phải json"]) {
+      const raw = typeof body === "string" ? body : JSON.stringify(body);
+      const r = await fetch(`${base}/todos/${created.id}`, { method: "PATCH", body: raw });
+      assert.equal(r.status, 400, `body=${raw} phải bị từ chối`);
+    }
+    const list = await (await fetch(base + "/todos")).json();
+    assert.equal(list[0].done, false);
+  });
+});
