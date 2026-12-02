@@ -18,7 +18,7 @@ function renderTodo(todo, today = todayLocal()) {
     const cls = todo.dueDate < today ? "due overdue" : "due";
     due = ` <span class="${cls}">${escapeHtml(todo.dueDate)}</span>`;
   }
-  return `<li data-id="${todo.id}"${li}>${box} ${safe}${due}</li>`;
+  return `<li data-id="${todo.id}"${li}>${box} ${safe}${due} <button data-action="delete">Xoá</button></li>`;
 }
 
 if (typeof module !== "undefined") module.exports = { renderTodo, todayLocal };
@@ -47,6 +47,12 @@ if (typeof document !== "undefined") {
       body: JSON.stringify({ done: e.target.checked }),
     });
     if (r.ok) load(); else { alert((await r.json()).error); e.target.checked = !e.target.checked; }
+  });
+  list.addEventListener("click", async (e) => {
+    if (!e.target.matches('button[data-action="delete"]')) return;
+    const id = e.target.closest("li").dataset.id;
+    const r = await fetch(`/todos/${id}`, { method: "DELETE" });
+    if (r.ok) load(); else alert((await r.json()).error);
   });
   load();
 }

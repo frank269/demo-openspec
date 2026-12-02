@@ -144,3 +144,44 @@ test("PATCH done không phải boolean hoặc thiếu trả 400 và todo giữ n
     assert.equal(list[0].done, false);
   });
 });
+
+test("DELETE todo trả 204, thân rỗng và GET /todos không còn todo đó", async () => {
+  await withServer(async (base) => {
+    const t1 = await (await fetch(base + "/todos", {
+      method: "POST",
+      body: JSON.stringify({ title: "việc 1", dueDate: "2026-03-01" }),
+    })).json();
+    const t2 = await (await fetch(base + "/todos", {
+      method: "POST",
+      body: JSON.stringify({ title: "việc 2" }),
+    })).json();
+    const r = await fetch(`${base}/todos/${t1.id}`, { method: "DELETE" });
+    assert.equal(r.status, 204);
+    assert.equal(await r.text(), "");
+    const list = await (await fetch(base + "/todos")).json();
+    assert.equal(list.length, 1);
+    assert.equal(list[0].id, t2.id);
+    assert.equal(list[0].title, "việc 2");
+    assert.equal(list[0].dueDate, null);
+  });
+});
+
+test("DELETE id không tồn tại trả 404", async () => {
+  await withServer(async (base) => {
+    const r = await fetch(base + "/todos/999", { method: "DELETE" });
+    assert.equal(r.status, 404);
+  });
+});
+
+test("DELETE lần hai cùng id trả 404", async () => {
+  await withServer(async (base) => {
+    const created = await (await fetch(base + "/todos", {
+      method: "POST",
+      body: JSON.stringify({ title: "việc 1" }),
+    })).json();
+    const lan1 = await fetch(`${base}/todos/${created.id}`, { method: "DELETE" });
+    assert.equal(lan1.status, 204);
+    const lan2 = await fetch(`${base}/todos/${created.id}`, { method: "DELETE" });
+    assert.equal(lan2.status, 404);
+  });
+});

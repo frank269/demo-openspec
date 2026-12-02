@@ -17,8 +17,8 @@ test("renderTodo hiển thị dueDate cạnh tiêu đề", () => {
 
 test("renderTodo không hiển thị phần hạn khi dueDate là null", () => {
   const html = renderTodo({ id: 1, title: "việc 1", dueDate: null }, "2026-02-01");
-  assert.ok(!html.includes("due"));
-  assert.equal(html, '<li data-id="1"><input type="checkbox" data-done> việc 1</li>');
+  assert.ok(!html.includes("due") || !html.includes('class="due'));
+  assert.equal(html, '<li data-id="1"><input type="checkbox" data-done> việc 1 <button data-action="delete">Xoá</button></li>');
 });
 
 test("renderTodo gắn class overdue khi hạn đã qua", () => {
@@ -49,4 +49,17 @@ test("renderTodo todo chưa hoàn thành không có class done và checkbox khô
   const html = renderTodo({ id: 2, title: "việc 2", done: false }, "2026-02-01");
   assert.ok(!html.includes('class="done"'));
   assert.ok(html.includes('<input type="checkbox" data-done>') && !html.includes(" checked"));
+});
+
+test("renderTodo render nút Xoá có data-action=delete cho mỗi todo", () => {
+  const html = renderTodo({ id: 1, title: "việc 1" }, "2026-02-01");
+  assert.ok(html.includes('<button data-action="delete">Xoá</button>'));
+  const done = renderTodo({ id: 2, title: "việc 2", done: true, dueDate: "2026-03-01" }, "2026-02-01");
+  assert.ok(done.includes('<button data-action="delete">Xoá</button>'));
+});
+
+test("renderTodo vẫn thoát ký tự HTML trong title khi có nút Xoá", () => {
+  const html = renderTodo({ id: 1, title: "<b>x</b>" }, "2026-02-01");
+  assert.ok(!html.includes("<b>"));
+  assert.ok(html.includes("&lt;b&gt;"));
 });
