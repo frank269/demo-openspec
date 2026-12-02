@@ -1,0 +1,9 @@
+{
+  "name": "spec-demo",
+  "private": true,
+  "scripts": {
+    "test": "node --test be/ fe/",
+    "spec:validate": "OPENSPEC_TELEMETRY=0 openspec validate --all --strict --no-interactive"
+  },
+  "devDependencies": { "@fission-ai/openspec": "2.2.0" }
+}
